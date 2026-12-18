@@ -1,0 +1,24 @@
+{
+ "id":"./",
+ "name":"방 꾸미기 스튜디오",
+ "short_name":"방꾸미기",
+ "description":"방 사진에 인테리어 스타일을 입혀 보고, 결과를 보관함에 저장·검색·동기화하는 앱",
+ "lang":"ko",
+ "start_url":"./?src=pwa",
+ "scope":"./",
+ "display":"standalone",
+ "display_override":["standalone","minimal-ui"],
+ "orientation":"portrait",
+ "background_color":"#ffffff",
+ "theme_color":"#2448c8",
+ "categories":["lifestyle","photo","design"],
+ "icons":[
+  {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+  {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+  {"src":"icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+ ],
+ "shortcuts":[
+  {"name":"새 방 사진 올리기","short_name":"새 사진","url":"./?src=pwa#new","icons":[{"src":"icon-192.png","sizes":"192x192"}]},
+  {"name":"보관함 열기","short_name":"보관함","url":"./?src=pwa#lib","icons":[{"src":"icon-192.png","sizes":"192x192"}]}
+ ]
+}
