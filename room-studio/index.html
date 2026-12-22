@@ -97,6 +97,11 @@ section.stage{padding:20px max(2.5vw,16px);display:grid;gap:16px;align-content:s
 .acct.in{background:none;border:1px solid var(--line);color:var(--ink)}
 .pbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px max(4vw,16px);background:color-mix(in srgb,var(--acc) 10%,var(--bg));border-bottom:1px solid var(--line);font-size:15px}
 .pbar .btn{min-height:40px}
+.engb{border:1px solid var(--line);background:none;border-radius:999px;min-height:36px;padding:4px 12px;cursor:pointer;font:inherit;font-size:14px}
+.engb.on i{background:#2e9d5b}.engb.bad i{background:#c0392b}
+.aip{display:grid;gap:10px;padding:14px max(4vw,16px);background:var(--card);border-bottom:1px solid var(--line)}
+.aip select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);flex:1}
+.go2{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
 .install{min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--acc);background:none;color:var(--acc);font:inherit;font-size:14px;cursor:pointer}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}aside{border-right:0;order:2}section.stage{order:1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -105,8 +110,25 @@ section.stage{padding:20px max(2.5vw,16px);display:grid;gap:16px;align-content:s
 <body>
 <header>
   <b>방 꾸미기 스튜디오</b>
-  <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="install" id="install" hidden>앱 설치</button><button class="acct" id="acct" hidden>구글 로그인</button><span class="eng" id="syncTxt" hidden></span><span class="eng"><i></i>AI 엔진 미연결 · 색감 미리보기 모드</span></span>
+  <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="install" id="install" hidden>앱 설치</button><button class="acct" id="acct" hidden>구글 로그인</button><span class="eng" id="syncTxt" hidden></span><button class="eng engb" id="engTxt"><i id="engDot"></i><span id="engLbl">AI 엔진 미연결 · 눌러서 연결</span></button></span>
 </header>
+<div class="aip" id="aiBar" hidden>
+  <b>AI 엔진 연결</b>
+  <div class="name"><select id="aiEngine" aria-label="AI 엔진"><option value="cf">Cloudflare Workers AI · 무료 (하루 약 80장)</option><option value="gemini">Google Gemini · 유료 (장당 $0.034~0.134)</option></select></div>
+  <div id="cfBox" style="display:grid;gap:10px">
+    <span class="muted">12/15에 만든 room-studio Worker를 씁니다. Cloudflare에 넣어 둔 비밀번호(ACCESS_CODE)만 넣으면 돼요.</span>
+    <div class="name"><input id="cfCode" type="password" autocomplete="current-password" placeholder="AI 생성 비밀번호" aria-label="Cloudflare 비밀번호"></div>
+    <details><summary class="muted">Worker 주소 바꾸기 (보통 그대로 두세요)</summary><div class="name" style="margin-top:8px"><input id="cfUrl" placeholder="https://room-studio.seong26.workers.dev" aria-label="Worker 주소"></div></details>
+  </div>
+  <div id="gmBox" style="display:grid;gap:10px" hidden>
+    <span class="muted">AI Studio에서 API 키를 만들어 붙여 넣으세요. 이미지 모델은 결제(Billing)를 켜야 써요. Cloudflare가 실패하면 예비로도 쓰여요.</span>
+    <div class="name"><input id="aiKey" type="password" autocomplete="off" placeholder="API 키 (AIza…)" aria-label="Gemini API 키"><button class="btn" id="aiPaste">붙여넣기</button></div>
+    <div class="name"><select id="aiModel" aria-label="Gemini 모델"><option value="gemini-3.1-flash-image">표준 · 장당 약 $0.067</option><option value="gemini-3.1-flash-lite-image">절약 · 장당 약 $0.034</option><option value="gemini-3-pro-image">고화질 · 장당 약 $0.134</option></select>
+    <a class="btn" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="display:grid;place-items:center;color:inherit;text-decoration:none">키 받기 ↗</a></div>
+  </div>
+  <div class="row"><span class="muted" id="aiMsg"></span><span style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn" id="aiOff">연결 끊기</button><button class="btn go2" id="aiSave">저장·시험</button><button class="btn" id="aiX">닫기</button></span></div>
+</div>
 <div class="pbar" id="guide" hidden><span id="guideTxt"></span><button class="btn" id="guideX">닫기</button></div>
 <div class="pbar" id="apiBar" hidden><span>처음 한 번만: 구글 드라이브 사용을 켜 주세요. 열린 화면에서 [사용]을 누르고 돌아와 [완료]를 누르면 끝나요.</span><span style="display:flex;gap:8px"><a class="btn" id="apiGo" target="_blank" rel="noopener" style="display:grid;place-items:center;color:inherit;text-decoration:none">사용 설정 열기</a><button class="btn" id="apiDone">완료</button></span></div>
 <div class="pbar" id="upd" hidden><span>새 버전이 준비됐어요.</span><button class="btn" id="updGo">새로 고치기</button></div>
@@ -296,6 +318,16 @@ const Cloud={auth:null,user:null,state:"off",tok:LSG("gtok",null),folder:LSG("fo
   const body=new Blob(["--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n",JSON.stringify(meta),"\r\n--"+b+"\r\nContent-Type: image/jpeg\r\n\r\n",blob,"\r\n--"+b+"--"]);
   return(await this.req(UPL+"?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body})).json();
  },
+ async saveCfg(){if(!this.valid())return;try{const fid=await this.ensureFolder();
+  const body=JSON.stringify({engine:AI.engine,cfurl:AI.cfUrl,cfcode:AI.cfCode,aikey:AI.key,aimodel:AI.model,at:Date.now()});const id=LSG("cfgId","");
+  if(id){try{await this.req(UPL+"/"+id+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"application/json"},body});return}catch(e){if(e.code!==404)return}}
+  const b="rs"+Math.random().toString(36).slice(2);
+  const mb=new Blob(["--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n",JSON.stringify({name:"앱 설정 (지우지 마세요).json",parents:[fid],appProperties:{app:"room-studio",kind:"cfg"}}),"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n",body,"\r\n--"+b+"--"]);
+  const j=await(await this.req(UPL+"?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:mb})).json();LSS("cfgId",j.id)}catch(e){}},
+ async loadCfg(fid){try{const q="'"+fid+"' in parents and trashed=false and appProperties has {key='kind' and value='cfg'}";
+  const l=await(await this.req(DRV+"?q="+encodeURIComponent(q)+"&fields=files(id)")).json();const f=l.files&&l.files[0];if(!f){if(AI.key)this.saveCfg();return}
+  LSS("cfgId",f.id);const c=await(await this.req(DRV+"/"+f.id+"?alt=media")).json();
+  const o={};if(c.cfcode&&!AI.cfCode){o.cfCode=c.cfcode;o.cfUrl=c.cfurl||CF_DEFAULT}if(c.aikey&&!AI.key){o.key=c.aikey;o.model=c.aimodel||MODELS[0]}if(Object.keys(o).length){if(!LSG("engine",""))o.engine=c.engine||"cf";AI.save(o,true)}if((AI.cfCode&&!c.cfcode)||(AI.key&&!c.aikey))this.saveCfg()}catch(e){}},
  meta(it){return{rid:it.id,created:it.created,updated:it.updated||it.created,name:it.name||"",fav:!!it.fav,sum:it.sum,prompt:it.prompt,src:it.src,set:it.set,origId:it.drv&&it.drv.o||""}},
  async push(it){
   if(!this.check()||this.pending.has(it.id))return;this.pending.add(it.id);
@@ -317,7 +349,7 @@ const Cloud={auth:null,user:null,state:"off",tok:LSG("gtok",null),folder:LSG("fo
  async sync(){
   if(this.busy||!this.check())return;this.busy=true;this.state="sync";paintAcct();
   try{
-   const fid=await this.ensureFolder(),acct=this.user.email,remote=new Map();let pt="";
+   const fid=await this.ensureFolder(),acct=this.user.email,remote=new Map();let pt="";await this.loadCfg(fid);
    do{const q="'"+fid+"' in parents and trashed=false and appProperties has {key='kind' and value='result'}";
     const j=await(await this.req(DRV+"?q="+encodeURIComponent(q)+"&pageSize=200&fields=nextPageToken,files(id,description)"+(pt?"&pageToken="+pt:""))).json();
     for(const f of j.files||[]){let m={};try{m=JSON.parse(f.description||"{}")}catch(e){}if(m.rid)remote.set(m.rid,Object.assign(m,{fileId:f.id}))}
@@ -403,12 +435,98 @@ function promptText(){
 function summary(){const r=ROOMS.find(x=>x[0]===st.room),s=STYLES.find(x=>x.id===st.style);return r[1]+" · "+s.ko+" · 강도 "+POWER[st.power][0]}
 const fmt=t=>{const d=new Date(t);return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 
+/* ---- AI 엔진 ----
+   ① Cloudflare Workers AI (기본·무료, 12/15 배포한 room-studio Worker, 비밀번호 잠금)
+   ② Google Gemini (예비·유료, 내 API 키)
+   비밀번호·키는 이 기기와 내 드라이브에만 저장 (GitHub에는 없음) */
+const GEM="https://generativelanguage.googleapis.com/v1beta/models/";
+const MODELS=["gemini-3.1-flash-image","gemini-3.1-flash-lite-image","gemini-3-pro-image"];
+const CF_DEFAULT="https://room-studio.seong26.workers.dev";
+const AI={engine:LSG("engine","cf"),cfUrl:LSG("cfurl",CF_DEFAULT),cfCode:LSG("cfcode",""),key:LSG("aikey",""),model:LSG("aimodel",MODELS[0]),bad:false,last:"",
+ ready(){return (this.engine==="cf"&&!!this.cfCode)||(this.engine==="gemini"&&!!this.key)},
+ label(){return this.engine==="cf"?"Cloudflare":"Gemini"},
+ save(o,fromDrive){Object.assign(this,o);LSS("engine",this.engine);LSS("cfurl",this.cfUrl);LSS("cfcode",this.cfCode||null);LSS("aikey",this.key||null);LSS("aimodel",this.model);this.bad=false;paintEng();if(!fromDrive)Cloud.saveCfg&&Cloud.saveCfg()},
+ base(){return (this.cfUrl||CF_DEFAULT).replace(/\/+$/,"")},
+ async testCf(url,code){let r;try{r=await fetch(url.replace(/\/+$/,"")+"/api/login",{method:"POST",headers:{"x-access-code":code}})}
+   catch(e){return"Cloudflare 엔진에 연결하지 못했어요. Worker 업데이트(다른 주소 허용)가 아직 안 됐거나 인터넷 문제예요"}
+   if(r.ok)return"";let j={};try{j=await r.json()}catch(e){}return j.error||("확인 실패 ("+r.status+")")},
+ async testGem(k){const r=await fetch(GEM+"?pageSize=1",{headers:{"x-goog-api-key":k}});if(r.ok)return"";let j={};try{j=await r.json()}catch(e){}return errText(r.status,j)},
+ async cf(){
+  const s=Math.min(1,1024/Math.max(before.width,before.height)),w=Math.max(256,Math.round(before.width*s/16)*16),h=Math.max(256,Math.round(before.height*s/16)*16);
+  const t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(before,0,0,w,h);
+  const blob=await new Promise(ok=>t.toBlob(ok,"image/jpeg",.9));
+  const fd=new FormData();fd.append("image",blob,"room.jpg");fd.append("prompt","Edit this photo. "+promptText());fd.append("width",w);fd.append("height",h);
+  let r;try{r=await fetch(this.base()+"/api/generate",{method:"POST",body:fd,headers:{"x-access-code":this.cfCode}})}
+  catch(e){throw new Error("Cloudflare 엔진에 연결하지 못했어요 (Worker 업데이트 필요 또는 인터넷 문제)")}
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status===401){throw new Error("Cloudflare 비밀번호가 맞지 않아요. 엔진 설정에서 다시 넣어 주세요")}
+  if(!r.ok||!j.image)throw new Error(j.error||("Cloudflare 오류 "+r.status));
+  return{url:"data:image/jpeg;base64,"+j.image,model:"cloudflare flux-2-klein"}},
+ async gemini(srcDataURL,prompt){
+  const b64=srcDataURL.split(",")[1],order=[this.model,...MODELS.filter(x=>x!==this.model)];let lastErr="";
+  for(const m of order){
+   const ac=new AbortController(),to=setTimeout(()=>ac.abort(),120000);
+   try{const r=await fetch(GEM+m+":generateContent",{method:"POST",signal:ac.signal,headers:{"Content-Type":"application/json","x-goog-api-key":this.key},
+     body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt},{inline_data:{mime_type:"image/jpeg",data:b64}}]}],generationConfig:{responseModalities:["IMAGE"]}})});
+    let j={};try{j=await r.json()}catch(e){}
+    if(r.status===404){lastErr="모델 "+m+"을 찾지 못함";continue}
+    if(!r.ok)throw new Error(errText(r.status,j));
+    const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+    const p=parts.find(x=>x.inlineData||x.inline_data);
+    if(!p){const why=(j.candidates&&j.candidates[0]&&j.candidates[0].finishReason)||(j.promptFeedback&&j.promptFeedback.blockReason)||"";throw new Error("AI가 이미지를 돌려주지 않았어요"+(why?" ("+why+")":""))}
+    const d=p.inlineData||p.inline_data;if(m!==this.model){this.model=m;LSS("aimodel",m)}
+    return{url:"data:"+(d.mimeType||d.mime_type||"image/png")+";base64,"+d.data,model:m}}
+   catch(e){if(e.name==="AbortError")throw new Error("Gemini 응답이 2분 넘게 없어요");throw e}
+   finally{clearTimeout(to)}}
+  throw new Error(lastErr||"사용 가능한 Gemini 모델이 없어요")},
+ /* 고른 엔진 → 실패하면 다른 엔진(설정돼 있을 때) → 그래도 실패하면 호출한 쪽이 미리보기로 대신 */
+ async edit(src,prompt){
+  const order=this.engine==="cf"?["cf","gemini"]:["gemini","cf"];let first="";
+  for(const e of order){
+   if(e==="cf"&&!this.cfCode)continue;if(e==="gemini"&&!this.key)continue;
+   try{const r=e==="cf"?await this.cf():await this.gemini(src,prompt);if(first)r.note=first+" → "+(e==="cf"?"Cloudflare":"Gemini")+"로 대신 그렸어요";return r}
+   catch(x){if(!first)first=x.message;else throw new Error(first)}}
+  throw new Error(first||"AI 엔진이 설정되지 않았어요")}
+};
+function errText(st,j){const e=(j&&j.error)||{},m=(e.message||"")+" "+(e.status||"");
+ if(st===400&&/API key|API_KEY/i.test(m))return"Gemini API 키가 올바르지 않아요";
+ if(st===403)return"이 키로는 Gemini를 쓸 수 없어요 (권한·지역 제한)";
+ if(st===429||/RESOURCE_EXHAUSTED|billing|quota/i.test(m))return"Gemini 이미지 모델은 무료 한도가 없어요. AI Studio에서 결제(Billing)를 켜야 해요";
+ if(st>=500)return"Gemini 서버가 바빠요. 잠시 후 다시 해 주세요";
+ return"Gemini 오류 ("+st+") "+(e.message||"").slice(0,120)}
+function paintEng(){if(!IS_APP&&!AS_FILE){$("engLbl").textContent="AI 엔진은 설치한 앱에서 연결돼요";$("engTxt").disabled=true;return}
+ const b=$("engTxt"),on=AI.ready();b.classList.toggle("on",on&&!AI.bad);b.classList.toggle("bad",on&&AI.bad);
+ $("engLbl").textContent=!on?"AI 엔진 미연결 · 눌러서 연결":AI.bad?"AI 엔진 오류 · 눌러서 확인":"AI 엔진 연결됨 · "+AI.label()+(AI.engine==="cf"?" (무료)":"");
+ $("note").innerHTML=!on?"오른쪽은 <b>색감 미리보기</b>예요. 위의 [AI 엔진 미연결]을 눌러 Cloudflare 비밀번호를 넣으면 가구·소재까지 바뀐 <b>AI 생성 이미지</b>가 나와요.":"오른쪽은 <b>AI가 새로 그린 이미지</b>예요 ("+AI.label()+"). 실제 사진이 아니라 바뀐 모습을 상상해 그린 결과예요."+(AI.last?" <br>⚠ "+esc(AI.last):"");
+ $("cfBox").hidden=$("aiEngine").value!=="cf";$("gmBox").hidden=$("aiEngine").value!=="gemini"}
+$("engTxt").addEventListener("click",()=>{const v=$("aiBar");v.hidden=!v.hidden;if(!v.hidden){$("aiEngine").value=AI.engine;$("cfUrl").value=AI.cfUrl;$("cfCode").value=AI.cfCode;$("aiKey").value=AI.key;$("aiModel").value=AI.model;$("aiMsg").textContent=AI.last||(AI.ready()?"연결돼 있어요":"");paintEng()}});
+$("aiEngine").addEventListener("change",paintEng);
+$("aiX").addEventListener("click",()=>$("aiBar").hidden=true);
+$("aiPaste").addEventListener("click",async()=>{try{$("aiKey").value=(await navigator.clipboard.readText()).trim()}catch(e){$("aiMsg").textContent="길게 눌러 직접 붙여 넣어 주세요"}});
+$("aiSave").addEventListener("click",async()=>{const eg=$("aiEngine").value;$("aiMsg").textContent="확인 중…";let er="";
+ if(eg==="cf"){const u=$("cfUrl").value.trim()||CF_DEFAULT,c=$("cfCode").value.trim();if(!c){$("aiMsg").textContent="비밀번호를 넣어 주세요";return}
+   er=await AI.testCf(u,c);if(!er)AI.save({engine:"cf",cfUrl:u,cfCode:c})}
+ else{const k=$("aiKey").value.trim();if(!k){$("aiMsg").textContent="키를 붙여 넣어 주세요";return}
+   er=await AI.testGem(k).catch(()=>"인터넷 연결을 확인해 주세요");if(!er)AI.save({engine:"gemini",key:k,model:$("aiModel").value})}
+ if(er){$("aiMsg").textContent="✕ "+er;return}AI.last="";paintEng();$("aiMsg").textContent="✔ 연결됐어요. [디자인 만들기]를 누르세요";setTimeout(()=>$("aiBar").hidden=true,1500)});
+$("aiOff").addEventListener("click",()=>{if($("aiEngine").value==="cf")AI.save({cfCode:""});else AI.save({key:""});AI.last="";$("aiMsg").textContent="연결을 끊었어요";paintEng()});
+window.__ai=AI;
+
 function run(demo){
   const s=STYLES.find(x=>x.id===st.style);$("busy").classList.add("on");$("go").disabled=true;
-  setTimeout(async()=>{stylize(s,POWER[st.power][2]);$("busy").classList.remove("on");$("go").disabled=false;
+  const useAI=demo!==true&&AI.ready();$("busy").textContent=useAI?AI.label()+" AI가 새로 그리는 중…":"스타일 입히는 중…";
+  setTimeout(async()=>{let engine="preview",model="";
+    if(useAI){try{const r=await AI.edit(srcURL||before.toDataURL("image/jpeg",.85),"Edit this photo of my room. "+promptText()+"\nReturn only the edited photo.");
+        await new Promise(ok=>drawURL(after,r.url,ok));
+        if(after.width!==before.width||after.height!==before.height){const t=document.createElement("canvas");t.width=before.width;t.height=before.height;t.getContext("2d").drawImage(after,0,0,t.width,t.height);after.width=t.width;after.height=t.height;after.getContext("2d").drawImage(t,0,0)}
+        engine="ai";model=r.model;AI.last=r.note||"";AI.bad=false}
+      catch(e){AI.last=e.message+" — 이번에는 색감 미리보기로 대신했어요";AI.bad=true;stylize(s,POWER[st.power][2])}
+      paintEng()}
+    else stylize(s,POWER[st.power][2]);
+    $("busy").classList.remove("on");$("go").disabled=false;
     if(demo===true){$("afterTag").textContent=summary()+" (예시)";$("sumTxt").textContent="예시 방 → "+summary()+" · 저장 안 됨";$("prompt").textContent=promptText();return}
     const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),created:Date.now(),updated:Date.now(),name:"",fav:false,
-      sum:summary(),prompt:promptText(),src:srcName,set:{...st},result:after.toDataURL("image/jpeg",.8),orig:srcURL};
+      sum:summary()+(engine==="ai"?" · AI":" · 미리보기"),engine,model,prompt:promptText(),src:srcName,set:{...st},result:after.toDataURL("image/jpeg",.85),orig:srcURL};
     if(curId)undoStack.push(curId);
     items.unshift(it);curId=it.id;await DB.put(it);showItem(it);renderLib();Cloud.push(it)},40);
 }
@@ -539,7 +657,7 @@ if(!IS_APP&&!AS_FILE){$("exp").hidden=true}
   items=(await DB.all()).sort((a,b)=>b.created-a.created);
   if(items.length){Object.assign(st,items[0].set);renderControls();showItem(items[0]);renderLib()}
   else{renderLib();run(true)}
-  Cloud.init();
+  paintEng();Cloud.init();
 })();
 }
 </script>
