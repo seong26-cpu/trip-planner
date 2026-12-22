@@ -1,5 +1,5 @@
 /* 방 꾸미기 스튜디오 — 오프라인 캐시. 새 버전 배포 시 C 값을 올리세요. */
-const C="room-studio-v8";
+const C="room-studio-v9";
 const F=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener("message",e=>{if(e.data==="skip")self.skipWaiting()});
